@@ -1,5 +1,5 @@
 """
-CIFAR-10 data loading and training loop utilities for Hessian eigenvalue experiments.
+MNIST data loading and training loop utilities for Hessian eigenvalue experiments.
 """
 
 import torch
@@ -8,18 +8,18 @@ from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 
 
-def get_cifar10_loaders(
+def get_mnist_loaders(
     batch_size: int = 128,
     data_dir: str = "./data",
     num_workers: int = 2,
     subset_size: int | None = None,
 ):
     """
-    Returns CIFAR-10 train and test DataLoaders.
+    Returns MNIST train and test DataLoaders.
 
     Args:
         batch_size:   Batch size for both loaders.
-        data_dir:     Where to download/cache CIFAR-10.
+        data_dir:     Where to download/cache MNIST.
         num_workers:  DataLoader workers.
         subset_size:  If set, use a random subset of the training data
                       (useful for faster Hessian computation).
@@ -27,29 +27,16 @@ def get_cifar10_loaders(
     Returns:
         (train_loader, test_loader)
     """
-    transform_train = transforms.Compose([
-        transforms.RandomCrop(32, padding=4),
-        transforms.RandomHorizontalFlip(),
+    transform = transforms.Compose([
         transforms.ToTensor(),
-        transforms.Normalize(
-            mean=(0.0),
-            std=(0.5),
-        ),
-    ])
-
-    transform_test = transforms.Compose([
-        transforms.ToTensor(),
-        transforms.Normalize(
-            mean=(0.0),
-            std=(0.5),
-        ),
+        transforms.Normalize(mean=(0.1307,), std=(0.3081,)),
     ])
 
     train_dataset = datasets.MNIST(
-        root=data_dir, train=True, download=True, transform=transform_train,
+        root=data_dir, train=True, download=True, transform=transform,
     )
     test_dataset = datasets.MNIST(
-        root=data_dir, train=False, download=True, transform=transform_test,
+        root=data_dir, train=False, download=True, transform=transform,
     )
 
     if subset_size is not None and subset_size < len(train_dataset):

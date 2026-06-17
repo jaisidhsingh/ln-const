@@ -26,7 +26,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from data import compute_loss_on_batch, evaluate, get_cifar10_loaders, train_one_epoch
+from data import compute_loss_on_batch, evaluate, get_mnist_loaders, train_one_epoch
 from hessian_eigenthings import compute_hessian_eigenthings
 from models import ResMLP
 
@@ -253,7 +253,7 @@ def run_sweep(args):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}\n")
 
-    train_loader, test_loader = get_cifar10_loaders(
+    train_loader, test_loader = get_mnist_loaders(
         batch_size=args.batch_size,
         data_dir=args.data_dir,
         subset_size=args.train_subset,

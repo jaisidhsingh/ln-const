@@ -1,6 +1,6 @@
 """
 Res-MLP models with and without RMSNorm for studying
-Hessian top eigenvalue scaling with width and depth.
+Hessian top eigenvalue scaling with width and depth on MNIST.
 
 Residual block (with RMSNorm):  x = x + relu(W @ rmsnorm(x))
 Residual block (without):       x = x + relu(W @ x)
@@ -44,11 +44,11 @@ class ResMLPBlock(nn.Module):
 
 class ResMLP(nn.Module):
     """
-    Res-MLP for CIFAR-10 classification.
+    Res-MLP for MNIST classification.
 
     Architecture:
-        1. Flatten 3x32x32 -> 3072
-        2. Project 3072 -> width
+        1. Flatten 1x28x28 -> 784
+        2. Project 784 -> width
         3. `depth` residual blocks
         4. Project width -> 10 (logits)
 
@@ -57,7 +57,7 @@ class ResMLP(nn.Module):
         depth:                    Number of residual blocks.
         trainable_rmsnorm_scale:  If True, RMSNorm scale is a learnable parameter.
                                   If False, RMSNorm still normalises but scale is fixed to 1.
-        input_dim:                Flattened input size (3*32*32 = 3072 for CIFAR-10).
+        input_dim:                Flattened input size (1*28*28 = 784 for MNIST).
         num_classes:              Number of output classes.
     """
 
@@ -92,8 +92,8 @@ class ResMLP(nn.Module):
                 nn.init.normal_(m.weight, mean=0.0, std=std)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # x: (batch, 3, 32, 32)
-        x = x.flatten(1)           # (batch, 3072)
+        # x: (batch, 1, 28, 28)
+        x = x.flatten(1)           # (batch, 784)
         x = self.embed(x)          # (batch, width)
         print(x.shape)
         x = self.blocks(x)         # (batch, width)
