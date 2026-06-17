@@ -32,23 +32,23 @@ def get_cifar10_loaders(
         transforms.RandomHorizontalFlip(),
         transforms.ToTensor(),
         transforms.Normalize(
-            mean=(0.4914, 0.4822, 0.4465),
-            std=(0.2470, 0.2435, 0.2616),
+            mean=(0.0),
+            std=(0.5),
         ),
     ])
 
     transform_test = transforms.Compose([
         transforms.ToTensor(),
         transforms.Normalize(
-            mean=(0.4914, 0.4822, 0.4465),
-            std=(0.2470, 0.2435, 0.2616),
+            mean=(0.0),
+            std=(0.5),
         ),
     ])
 
-    train_dataset = datasets.CIFAR10(
+    train_dataset = datasets.MNIST(
         root=data_dir, train=True, download=True, transform=transform_train,
     )
-    test_dataset = datasets.CIFAR10(
+    test_dataset = datasets.MNIST(
         root=data_dir, train=False, download=True, transform=transform_test,
     )
 

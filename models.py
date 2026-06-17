@@ -66,7 +66,7 @@ class ResMLP(nn.Module):
         width: int = 256,
         depth: int = 4,
         trainable_rmsnorm_scale: bool = True,
-        input_dim: int = 3072,
+        input_dim: int = 784,
         num_classes: int = 10,
     ):
         super().__init__()
@@ -95,6 +95,7 @@ class ResMLP(nn.Module):
         # x: (batch, 3, 32, 32)
         x = x.flatten(1)           # (batch, 3072)
         x = self.embed(x)          # (batch, width)
+        print(x.shape)
         x = self.blocks(x)         # (batch, width)
         x = self.head(x)           # (batch, 10)
         return x
