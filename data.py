@@ -4,6 +4,7 @@ MNIST data loading and training loop utilities for Hessian eigenvalue experiment
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 
@@ -27,16 +28,24 @@ def get_mnist_loaders(
     Returns:
         (train_loader, test_loader)
     """
-    transform = transforms.Compose([
-        transforms.ToTensor(),
-        transforms.Normalize(mean=(0.1307,), std=(0.3081,)),
-    ])
+    transform = transforms.Compose(
+        [
+            transforms.ToTensor(),
+            transforms.Normalize(mean=(0.1307,), std=(0.3081,)),
+        ]
+    )
 
     train_dataset = datasets.MNIST(
-        root=data_dir, train=True, download=True, transform=transform,
+        root=data_dir,
+        train=True,
+        download=True,
+        transform=transform,
     )
     test_dataset = datasets.MNIST(
-        root=data_dir, train=False, download=True, transform=transform,
+        root=data_dir,
+        train=False,
+        download=True,
+        transform=transform,
     )
 
     if subset_size is not None and subset_size < len(train_dataset):
@@ -74,7 +83,7 @@ def train_one_epoch(
     criterion = nn.CrossEntropyLoss()
 
     for images, labels in loader:
-        images, labels = images.to(device), labels.to(device)
+        images, labels = images.to(device), F.one_hot(labels, 10).float().to(device)
         logits = model(images)
         loss = criterion(logits, labels)
 
@@ -102,12 +111,12 @@ def evaluate(
     total = 0
 
     for images, labels in loader:
-        images, labels = images.to(device), labels.to(device)
+        images, labels = images.to(device), F.one_hot(labels, 10).float().to(device)
         logits = model(images)
         loss = criterion(logits, labels)
 
         total_loss += loss.item() * images.size(0)
-        correct += (logits.argmax(dim=-1) == labels).sum().item()
+        correct += (logits.argmax(dim=-1) == labels.argmax(dim=-1)).sum().item()
         total += images.size(0)
 
     return total_loss / total, correct / total

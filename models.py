@@ -6,9 +6,10 @@ Residual block (with RMSNorm):  x = x + relu(W @ rmsnorm(x))
 Residual block (without):       x = x + relu(W @ x)
 """
 
+import math
+
 import torch
 import torch.nn as nn
-import math
 
 
 class RMSNorm(nn.Module):
@@ -25,7 +26,7 @@ class RMSNorm(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # x: (batch, dim)
-        rms = torch.sqrt(torch.mean(x ** 2, dim=-1, keepdim=True) + self.eps)
+        rms = torch.sqrt(torch.mean(x**2, dim=-1, keepdim=True) + self.eps)
         return self.scale * (x / rms)
 
 
@@ -39,7 +40,8 @@ class ResMLPBlock(nn.Module):
         self.act = nn.ReLU()
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return x + self.act(self.linear(self.norm(x)))
+        return self.act(self.linear(self.norm(x)))
+        # return x + self.linear2(self.act(self.linear(self.norm(x))))
 
 
 class ResMLP(nn.Module):
@@ -76,7 +78,10 @@ class ResMLP(nn.Module):
 
         self.embed = nn.Linear(input_dim, width, bias=False)
         self.blocks = nn.Sequential(
-            *[ResMLPBlock(width, trainable_rmsnorm_scale=trainable_rmsnorm_scale) for _ in range(depth)]
+            *[
+                ResMLPBlock(width, trainable_rmsnorm_scale=trainable_rmsnorm_scale)
+                for _ in range(depth)
+            ]
         )
         self.head = nn.Linear(width, num_classes, bias=False)
 
@@ -93,15 +98,16 @@ class ResMLP(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # x: (batch, 1, 28, 28)
-        x = x.flatten(1)           # (batch, 784)
-        x = self.embed(x)          # (batch, width)
-        print(x.shape)
-        x = self.blocks(x)         # (batch, width)
-        x = self.head(x)           # (batch, 10)
+        x = x.flatten(1)  # (batch, 784)
+        x = self.embed(x)  # (batch, width)
+        x = self.blocks(x)  # (batch, width)
+        x = self.head(x)  # (batch, 10)
         return x
 
     def __repr__(self):
-        norm_str = "RMSNorm(trainable)" if self.trainable_rmsnorm_scale else "RMSNorm(fixed)"
+        norm_str = (
+            "RMSNorm(trainable)" if self.trainable_rmsnorm_scale else "RMSNorm(fixed)"
+        )
         return (
             f"ResMLP(width={self.width}, depth={self.depth}, "
             f"norm={norm_str}, params={sum(p.numel() for p in self.parameters()):,})"

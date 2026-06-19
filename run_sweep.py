@@ -25,10 +25,10 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-
 from data import compute_loss_on_batch, evaluate, get_mnist_loaders, train_one_epoch
-from hessian_eigenthings import compute_hessian_eigenthings
 from models import ResMLP
+
+from hessian_eigenthings import compute_hessian_eigenthings
 
 # ──────────────────────────────────────────────────────────────────────
 # Hessian top eigenvalue
@@ -47,7 +47,7 @@ def inspect_hessian(
         shuffle=False,
     )
     eigenvals, _ = compute_hessian_eigenthings(
-        model, loader, F.cross_entropy, k, mode=method
+        model, loader, torch.nn.MSELoss(), k, mode=method
     )
     if k > 1:
         return {
@@ -61,8 +61,8 @@ def inspect_hessian(
 
 # ──────────────────────────────────────────────────────────────────────
 
-WIDTHS = [64, 128, 256, 512, 1024]
-DEPTHS = [2, 4, 8, 16, 32]
+WIDTHS = [64, 128, 256, 512]
+DEPTHS = [1, 2, 4, 8]
 
 
 def get_hessian_batch(loader, device, hessian_batch_size):
@@ -77,7 +77,7 @@ def get_hessian_batch(loader, device, hessian_batch_size):
             break
     images = torch.cat(images, dim=0)[:hessian_batch_size].to(device)
     labels = torch.cat(labels, dim=0)[:hessian_batch_size].to(device)
-    return images, labels
+    return images, F.one_hot(labels, 10).float()
 
 
 def run_single_config(
@@ -111,7 +111,7 @@ def run_single_config(
     egvals = [top_eig_init]
 
     # ── Train ──
-    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    optimizer = torch.optim.SGD(model.parameters(), lr=lr)
     for epoch in range(1, epochs + 1):
         model.train()
         train_loss = train_one_epoch(model, train_loader, optimizer, device)
@@ -168,7 +168,7 @@ def plot_results(
         # ── Width subplot ──
         if width_runs:
             widths_present = sorted(set(r["width"] for r in width_runs))
-            cmap = plt.cm.inferno
+            cmap = plt.cm.viridis
             norm = mcolors.LogNorm(vmin=min(widths_present), vmax=max(widths_present))
 
             for r in sorted(width_runs, key=lambda r: r["width"]):
@@ -198,7 +198,7 @@ def plot_results(
         # ── Depth subplot ──
         if depth_runs:
             depths_present = sorted(set(r["depth"] for r in depth_runs))
-            cmap = plt.cm.inferno
+            cmap = plt.cm.viridis
             norm = mcolors.LogNorm(vmin=min(depths_present), vmax=max(depths_present))
 
             for r in sorted(depth_runs, key=lambda r: r["depth"]):
@@ -334,7 +334,7 @@ def main():
     parser.add_argument(
         "--epochs", type=int, default=10, help="Training epochs per config"
     )
-    parser.add_argument("--lr", type=float, default=0.01, help="Learning rate")
+    parser.add_argument("--lr", type=float, default=1e-3, help="Learning rate")
     parser.add_argument(
         "--batch-size", type=int, default=128, help="Training batch size"
     )
